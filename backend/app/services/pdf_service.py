@@ -5,7 +5,8 @@ from pathlib import Path
 from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional
 import pdfplumber
-from reportlab.lib.pagesizes import letter
+from reportlab.lib.pagesizes import A4
+from xml.sax.saxutils import escape
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, KeepTogether
@@ -37,23 +38,10 @@ def generate_marksheet_pdf(
         filename = f"{student.register_number}_{session.session_code}.pdf"
         output_path = str(settings.PDF_DIR / filename)
 
-    doc = SimpleDocTemplate(
-        output_path,
-        pagesize=letter,
-        rightMargin=36,
-        leftMargin=36,
-        topMargin=36,
-        bottomMargin=36
-    )
-
-    doc = SimpleDocTemplate(
-        output_path,
-        pagesize=letter,
-        rightMargin=36,
-        leftMargin=36,
-        topMargin=32,
-        bottomMargin=32
-    )
+    # 540 pt table plus 6 pt internal frame padding on each side.
+    margin = (A4[0] - 552) / 2
+    doc = SimpleDocTemplate(output_path, pagesize=A4, leftMargin=margin, rightMargin=margin,
+                            topMargin=32, bottomMargin=32)
 
     styles = getSampleStyleSheet()
     title_style = ParagraphStyle(
@@ -180,25 +168,25 @@ def generate_marksheet_pdf(
     meta_data = [
         [
             Paragraph("<b>Register Number:</b>", cell_style),
-            Paragraph(student.register_number, cell_style),
+            Paragraph(escape(str(student.register_number)), cell_style),
             Paragraph("<b>Examination Session:</b>", cell_style),
-            Paragraph(session.session_name, cell_style)
+            Paragraph(escape(str(session.session_name)), cell_style)
         ],
         [
             Paragraph("<b>Student Name:</b>", cell_style),
-            Paragraph(student.name, cell_style),
+            Paragraph(escape(str(student.name)), cell_style),
             Paragraph("<b>Academic Year:</b>", cell_style),
-            Paragraph(session.academic_year, cell_style)
+            Paragraph(escape(str(session.academic_year)), cell_style)
         ],
         [
             Paragraph("<b>Degree & Branch:</b>", cell_style),
-            Paragraph(dept_display, cell_style),
+            Paragraph(escape(str(dept_display)), cell_style),
             Paragraph("<b>Semester:</b>", cell_style),
             Paragraph(str(student.current_semester), cell_style)
         ],
         [
             Paragraph("<b>Batch:</b>", cell_style),
-            Paragraph(student.batch, cell_style),
+            Paragraph(escape(str(student.batch)), cell_style),
             Paragraph("<b>Issue Date:</b>", cell_style),
             Paragraph(datetime.now(timezone.utc).strftime("%d-%b-%Y"), cell_style)
         ]
@@ -261,14 +249,14 @@ def generate_marksheet_pdf(
 
         result_table_data.append([
             Paragraph(str(idx), cell_center_style),
-            Paragraph(code, cell_center_style),
-            Paragraph(title, cell_style),
+            Paragraph(escape(str(code)), cell_center_style),
+            Paragraph(escape(str(title)), cell_style),
             Paragraph(str(cr), cell_center_style),
             grade_para,
             res_para
         ])
 
-    results_table = Table(result_table_data, colWidths=[35, 75, 250, 50, 60, 70])
+    results_table = Table(result_table_data, repeatRows=1, colWidths=[35, 75, 250, 50, 60, 70])
     results_table.setStyle(TableStyle([
         ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#0F172A')),
         ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
@@ -306,62 +294,16 @@ def generate_marksheet_pdf(
     elements.append(summary_table)
     elements.append(Spacer(1, 28))
 
-    # Official Seal & Formal Signatures Block
-    seal_markup = (
-        "<font size='7' color='#0F172A'><b>★ OFFICE OF THE CONTROLLER OF EXAMINATIONS ★</b><br/>"
-        "<font size='8' color='#1E3A8A'><b>NANDHA ENGINEERING COLLEGE</b></font><br/>"
-        "<font size='6.5' color='#475569'>AUTONOMOUS • ERODE – 638 052<br/>"
-        "<b>OFFICIAL SEAL</b></font></font>"
-    )
-    seal_cell = Paragraph(seal_markup, ParagraphStyle('SealBlock', parent=cell_center_style, leading=9.5))
-
-    left_sign = Paragraph(
-        "<br/>___________________________<br/>"
-        "<b>Prepared & Verified by</b><br/>"
-        "<font size='7.5' color='#64748B'>Office Superintendent</font><br/>"
-        f"<font size='7' color='#94A3B8'>Date: {datetime.now(timezone.utc).strftime('%d-%b-%Y')}</font>",
-        cell_style
-    )
-
-    right_sign = Paragraph(
-        "<br/>___________________________<br/>"
-        "<b>Controller of Examinations</b><br/>"
-        "<font size='7.5' color='#64748B'>Nandha Engineering College (Autonomous)</font><br/>"
-        f"<font size='7' color='#94A3B8'>COE Publication Wing</font>",
-        ParagraphStyle('SigRight', parent=cell_style, alignment=2)
-    )
-
-    sig_data = [[left_sign, seal_cell, right_sign]]
-    sig_table = Table(sig_data, colWidths=[180, 180, 180])
-    sig_table.setStyle(TableStyle([
-        ('ALIGN', (0, 0), (0, 0), 'LEFT'),
-        ('ALIGN', (1, 0), (1, 0), 'CENTER'),
-        ('ALIGN', (2, 0), (2, 0), 'RIGHT'),
-        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-        # Official Embossed Seal Border in Center
-        ('BOX', (1, 0), (1, 0), 1.5, colors.HexColor('#1E3A8A')),
-        ('BACKGROUND', (1, 0), (1, 0), colors.HexColor('#F8FAFC')),
-        ('TOPPADDING', (1, 0), (1, 0), 6),
-        ('BOTTOMPADDING', (1, 0), (1, 0), 6),
-        ('LEFTPADDING', (1, 0), (1, 0), 8),
-        ('RIGHTPADDING', (1, 0), (1, 0), 8),
-        ('TOPPADDING', (0, 0), (0, 0), 0),
-        ('TOPPADDING', (2, 0), (2, 0), 0),
+    footer = Table([["Prepared by", "For internal review", "Reviewed by"]],
+                   colWidths=[180,180,180])
+    footer.setStyle(TableStyle([
+        ("FONTNAME", (0,0), (-1,-1), "Times-Bold"),
+        ("ALIGN", (0,0), (-1,-1), "CENTER"),
+        ("LINEABOVE", (0,0), (-1,-1), 0.6, colors.HexColor("#334155")),
+        ("TOPPADDING", (0,0), (-1,-1), 6),
     ]))
-    elements.append(sig_table)
-    elements.append(Spacer(1, 14))
-
-    # Security stamp and verification text
-    verif_hash = hashlib.sha256(student.register_number.encode()).hexdigest()[:16].upper()
-    elements.append(Paragraph(
-        "<b>Disclaimer:</b> This provisional statement of marks is issued under the authority of the Controller of Examinations for immediate information to the examinees. The final Grade Sheet will be issued separately.",
-        disclaimer_style
-    ))
-    elements.append(Spacer(1, 3))
-    elements.append(Paragraph(
-        f"Digitally Authenticated by Autonomous Examination System • Verification Hash: {verif_hash}",
-        hash_style
-    ))
+    elements[-2:] = [KeepTogether([summary_table, Spacer(1,32), footer, Spacer(1,9),
+        Paragraph("Provisional analysis for academic review. Confirm all grades against the examination office record.", disclaimer_style)])]
 
     doc.build(elements)
     return output_path
@@ -507,3 +449,4 @@ def verify_and_store_pdf(
     db.commit()
     db.refresh(pdf_rec)
     return pdf_rec
+

@@ -1,3 +1,4 @@
+import os
 import sys
 from pathlib import Path
 
@@ -16,7 +17,6 @@ from app.models.pdf_record import ResultPdf
 from app.models.job import AutomationJob, AutomationJobLog
 from app.models.audit import AuditLog
 from app.core.security import get_password_hash
-from app.services.nandha_service import fetch_live_coe_result, import_or_update_live_result
 
 from app.services.automation_service import process_single_student, create_automation_job
 
@@ -26,36 +26,21 @@ def run_seed():
 
     db = SessionLocal()
     try:
-        # 1. Staff Users
+        # Bootstrap accounts only on an empty database. Existing passwords never change here.
         if db.query(User).count() == 0:
-            print("Seeding staff users...")
-            users = [
-                User(
-                    username="admin",
-                    email="coe@nandhaengg.org",
-                    hashed_password=get_password_hash("AdminPassword123!"),
-                    full_name="Controller of Examinations",
-                    role="ADMIN",
-                    is_active=True
-                ),
-                User(
-                    username="exam_officer",
-                    email="officer@nandhaengg.org",
-                    hashed_password=get_password_hash("OfficerPass123!"),
-                    full_name="Senior Examination Officer",
-                    role="EXAM_STAFF",
-                    is_active=True
-                ),
-                User(
-                    username="faculty_viewer",
-                    email="faculty@nandhaengg.org",
-                    hashed_password=get_password_hash("ViewerPass123!"),
-                    full_name="Faculty Academic Advisor",
-                    role="VIEWER",
-                    is_active=True
-                )
-            ]
-            db.add_all(users)
+            for username, role, label in [
+                ("admin", "ADMIN", "Controller of Examinations"),
+                ("exam_officer", "EXAM_STAFF", "Examination Officer"),
+                ("faculty_viewer", "VIEWER", "Faculty Viewer"),
+            ]:
+                password = os.getenv(f"NEC_{username.upper()}_PASSWORD")
+                if not password:
+                    continue
+                if not 12 <= len(password.encode()) <= 72:
+                    raise ValueError("Use a staff password of 12 to 72 bytes.")
+                db.add(User(username=username, email=f"{username}@example.invalid",
+                            hashed_password=get_password_hash(password), full_name=label,
+                            role=role, is_active=True))
             db.commit()
 
         # 2. Departments
@@ -115,19 +100,10 @@ def run_seed():
                 db.add(sub)
         db.commit()
 
-        # 5. Students Cohort
-        cse_names = [
-            ("Aakash R", "710022104001"), ("Ananya S", "710022104002"),
-            ("Balamurugan K", "710022104003"), ("Charulata M", "710022104004"),
-            ("Dinesh Kumar P", "710022104005"), ("Divya Bharathi V", "710022104006"),
-            ("Gokulnath T", "710022104007"), ("Harini Devi R", "710022104008"),
-            ("Jeyasurya S", "710022104009"), ("Karthick Raja M", "710022104010"),
-            ("Keerthana N", "710022104011"), ("Manikandan K", "710022104012"),
-            ("Naveen Kumar A", "710022104013"), ("Nithya Shree S", "710022104014"),
-            ("Pavithra M", "710022104015"), ("Pradeep Raj E", "710022104016"),
-            ("Raghavan G", "710022104017"), ("Sangeetha B", "710022104018"),
-            ("Saravanan V", "710022104019"), ("Vigneshwaran P", "710022104020")
-        ]
+        # Only build synthetic fixtures in a fresh, explicitly selected test database.
+        if os.getenv("NEC_DEMO_FIXTURES") != "1" or db.query(Student).first():
+            return
+        cse_names = [(f"Demo Student {i:02}", f"710022104{i:03}") for i in range(1,21)]
         for name, reg in cse_names:
             if not db.query(Student).filter(Student.register_number == reg).first():
                 s = Student(
@@ -164,7 +140,7 @@ def run_seed():
             db.commit()
 
             for student in target_students:
-                success = process_single_student(db, init_job, student, active_sess, subjects_list)
+                success = process_single_student(db, init_job, student, active_sess, subjects_list, demo=True)
                 init_job.processed_count += 1
                 if success:
                     init_job.success_count += 1
@@ -172,18 +148,10 @@ def run_seed():
                     init_job.failed_count += 1
             db.commit()
 
-        # 7. Fetch Real Student & Real Results from Nandha COE Portal
-        print("Fetching authentic student result for 732224CC031 from Nandha COE portal...")
-        try:
-            live_data = fetch_live_coe_result("732224CC031", "01/06/2007")
-            res_obj = import_or_update_live_result(db, live_data, active_sess.id)
-            print(f"Successfully integrated real result for: {live_data['student_name']} (GPA: {live_data['gpa']})")
-        except Exception as e:
-            print(f"Live Nandha result notice: {e}")
-
-        print("Nandha Engineering College platform ready with authentic data and examination cohort!")
+        print("Local examination cohort ready.")
     finally:
         db.close()
 
 if __name__ == "__main__":
     run_seed()
+

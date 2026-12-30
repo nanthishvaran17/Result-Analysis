@@ -1,3 +1,4 @@
+import {PhoneExport} from '../components/PhoneExport';
 import React, { useEffect, useState, useMemo } from 'react';
 import {
   Search,
@@ -432,7 +433,8 @@ export const ResultAnalysis: React.FC<ResultAnalysisProps> = ({ activeSessionId,
         </div>
 
         {/* View-Specific Quick Action Buttons */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {activeSubView === "matrix" && matrix && <PhoneExport matrix={matrix} />}
           {activeSubView === 'matrix' && (
             <button
               onClick={() => onNavigateTab('reports')}
@@ -1547,4 +1549,5 @@ export const ResultAnalysis: React.FC<ResultAnalysisProps> = ({ activeSessionId,
     </div>
   );
 };
+
 

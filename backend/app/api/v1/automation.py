@@ -136,12 +136,20 @@ def control_automation_job(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles(["ADMIN", "EXAM_STAFF"]))
 ):
-    job = control_job(db, job_id, req.action)
+    active = db.get(AutomationJob, job_id)
+    if active is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+    allowed = {"PAUSE": {"RUNNING", "PENDING"}, "RESUME": {"PAUSED"},
+               "CANCEL": {"RUNNING", "PENDING", "PAUSED"}, "RETRY_FAILED": {"FAILED"}}
+    action = req.action.upper().strip()
+    if active.status not in allowed.get(action, set()):
+        raise HTTPException(status_code=409, detail="Action unavailable for the current job state")
+    job = control_job(db, job_id, action)
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
 
-    if req.action.upper() in ["RESUME", "RETRY_FAILED"]:
-        background_tasks.add_task(run_automation_worker, job.id)
+    if action == "RETRY_FAILED":
+        background_tasks.add_task(run_automation_worker, job.id, True)
 
     client_ip = request.client.host if request.client else "unknown"
     log_audit(
@@ -156,3 +164,4 @@ def control_automation_job(
     )
 
     return {"message": f"Job status updated to {job.status}", "status": job.status}
+

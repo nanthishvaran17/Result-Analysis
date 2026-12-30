@@ -42,7 +42,7 @@ def create_automation_job(
         department_code=department_code,
         batch=batch,
         semester=semester,
-        job_type="RETRIEVE_AND_VERIFY",
+        job_type="REPRINT_SAVED",
         status="PENDING",
         total_records=total_records,
         processed_count=0,
@@ -51,6 +51,11 @@ def create_automation_job(
         initiated_by=initiated_by
     )
     db.add(job)
+    db.flush()
+    # Snapshot the selected registers so a partial run cannot expand to the whole class.
+    db.add_all([AutomationJobLog(job_id=job.id, register_number=s.register_number,
+        status="PENDING", stage="SELECT", message="Selected for processing")
+        for s in students])
     db.commit()
     db.refresh(job)
 
@@ -86,29 +91,24 @@ def process_single_student(
     job: AutomationJob,
     student: Student,
     session: ExamSession,
-    subjects: List[Subject]
+    subjects: List[Subject], *, demo: bool = False
 ) -> bool:
-    """
-    Simulates / integrates authorized university retrieval, generates official PDF,
-    extracts & validates PDF, and transactionally commits verified results.
-    """
+    """Reprint stored grades. Only isolated test fixtures may synthesize marks."""
     try:
         subject_results_data = []
-
-        # If student has a recorded DOB, fetch authentic live data from Nandha COE portal
-        if student.dob:
-            try:
-                from app.services.nandha_service import fetch_live_coe_result
-                live_info = fetch_live_coe_result(student.register_number, student.dob)
-                if live_info and live_info.get("courses"):
-                    subject_results_data = live_info["courses"]
-                    student.name = live_info["student_name"]
-                    db.commit()
-            except Exception as e:
-                print(f"Live portal retrieval error for {student.register_number}: {e}")
-
-        # Fallback if no DOB or offline
-        if not subject_results_data:
+        if not demo:
+            record = db.query(StudentResult).filter_by(
+                student_id=student.id, session_id=session.id,
+                semester=student.current_semester
+            ).first()
+            if not record or not record.subject_results:
+                raise ValueError("Grades pending. No marksheet was generated.")
+            for entry in record.subject_results:
+                if not entry.subject or not entry.grade:
+                    raise ValueError("Incomplete subject data.")
+                subject_results_data.append(dict(code=entry.subject.code, name=entry.subject.name,
+                    credits=entry.credits, grade=entry.grade, result=entry.result_status))
+        else:
             target_subjects = [s for s in subjects if s.department_code == student.department_code and s.semester == student.current_semester]
             if not target_subjects:
                 target_subjects = [s for s in subjects if s.department_code == student.department_code]
@@ -148,6 +148,13 @@ def process_single_student(
         if not pdf_rec.is_verified:
             raise ValueError(f"PDF extraction verification failed with status: {pdf_rec.extraction_status}")
 
+        if not demo:
+            db.add(AutomationJobLog(job_id=job.id, register_number=student.register_number,
+                student_name=student.name, status="SUCCESS", stage="VERIFY",
+                message="Generated PDF from existing grades.", pdf_path=pdf_path))
+            db.commit()
+            return True
+
         # 4. Stage: Academic Calculations
         calc = calculate_gpa_and_status(subject_results_data)
         
@@ -171,9 +178,9 @@ def process_single_student(
                 result_status=calc["result_status"],
                 arrears_count=calc["arrears_count"],
                 standing_arrears_count=standing_arrears,
-                is_verified=True,
+                is_verified=False,
                 verified_at=datetime.now(timezone.utc),
-                verified_by=job.initiated_by
+                verified_by="DEMO"
             )
             db.add(student_res)
             db.flush()
@@ -184,7 +191,7 @@ def process_single_student(
             student_res.result_status = calc["result_status"]
             student_res.arrears_count = calc["arrears_count"]
             student_res.standing_arrears_count = standing_arrears
-            student_res.is_verified = True
+            student_res.is_verified = False
             student_res.verified_at = datetime.now(timezone.utc)
             student_res.verified_by = job.initiated_by
 
@@ -224,7 +231,7 @@ def process_single_student(
             student_name=student.name,
             status="SUCCESS",
             stage="VERIFY",
-            message=f"Results processed & verified successfully. Status: {calc['result_status']}, GPA: {calc['gpa']}",
+            message=f"Demo fixture created. Status: {calc['result_status']}, GPA: {calc['gpa']}",
             pdf_path=pdf_path
         )
         db.add(log_entry)
@@ -246,62 +253,54 @@ def process_single_student(
         db.commit()
         return False
 
-def run_automation_worker(job_id: str):
-    """
-    Background worker loop executing the automation job with pause/resume/cancel responsiveness.
-    """
+def run_automation_worker(job_id: str, retry_failed: bool = False):
+    """Run one saved selection. Resume signals wake the same worker."""
     db = SessionLocal()
     try:
-        job = db.query(AutomationJob).filter(AutomationJob.id == job_id).first()
-        if not job:
+        job = db.get(AutomationJob, job_id)
+        if not job or job.status == "CANCELLED":
             return
-
-        job.status = "RUNNING"
-        job.started_at = datetime.now(timezone.utc)
-        db.commit()
-        JOB_SIGNALS[job_id] = "RUNNING"
-
-        session = db.query(ExamSession).filter(ExamSession.id == job.session_id).first()
-        subjects = db.query(Subject).all()
-
-        # Query target students
-        query = db.query(Student).filter(Student.is_active == True)
-        if job.department_code:
-            query = query.filter(Student.department_code == job.department_code)
-        if job.batch:
-            query = query.filter(Student.batch == job.batch)
-        if job.semester:
-            query = query.filter(Student.current_semester == job.semester)
-        
-        students = query.order_by(Student.register_number.asc()).all()
-
-        for student in students:
-            # Check pause/cancel state
-            while JOB_SIGNALS.get(job_id) == "PAUSED":
-                time.sleep(1)
-                db.refresh(job)
-                if job.status == "CANCELLED":
-                    JOB_SIGNALS[job_id] = "CANCELLED"
-                    break
-
-            if JOB_SIGNALS.get(job_id) == "CANCELLED":
-                job.status = "CANCELLED"
-                job.completed_at = datetime.now(timezone.utc)
-                db.commit()
-                return
-
-            success = process_single_student(db, job, student, session, subjects)
-            job.processed_count += 1
-            if success:
-                job.success_count += 1
-            else:
-                job.failed_count += 1
+        session = db.get(ExamSession, job.session_id)
+        selected = {log.register_number for log in job.logs if log.stage == "SELECT"}
+        latest = {log.register_number: log.status for log in job.logs
+                  if log.status in {"FAILED", "SUCCESS"} and log.register_number in selected}
+        if not selected:
+            job.status = "FAILED"
+            job.error_summary = "No saved selection. Start a new batch."
             db.commit()
-
-        job.status = "COMPLETED" if job.failed_count == 0 else ("COMPLETED" if job.success_count > 0 else "FAILED")
-        job.completed_at = datetime.now(timezone.utc)
+            return
+        targets = sorted(reg for reg in selected if
+                         (latest.get(reg) == "FAILED" if retry_failed else reg not in latest))
+        if job.status != "PAUSED":
+            job.status = "RUNNING"
+            JOB_SIGNALS[job_id] = "RUNNING"
+        job.started_at = job.started_at or datetime.now(timezone.utc)
+        job.completed_at = None
         db.commit()
-
+        for reg in targets:
+            db.refresh(job)
+            while job.status == "PAUSED":
+                time.sleep(0.5)
+                db.refresh(job)
+            if job.status == "CANCELLED":
+                return
+            student = db.query(Student).filter_by(register_number=reg, is_active=True).first()
+            if not student:
+                db.add(AutomationJobLog(job_id=job_id, register_number=reg, status="FAILED",
+                    stage="PROCESS", message="Student no longer active"))
+                success = False
+            else:
+                success = process_single_student(db, job, student, session, [])
+            latest[reg] = "SUCCESS" if success else "FAILED"
+            job.processed_count = len(latest)
+            job.success_count = sum(v == "SUCCESS" for v in latest.values())
+            job.failed_count = len(latest) - job.success_count
+            db.commit()
+        db.refresh(job)
+        if job.status != "CANCELLED":
+            job.status = "COMPLETED" if job.failed_count == 0 else "FAILED"
+            job.completed_at = datetime.now(timezone.utc)
+            db.commit()
     finally:
         db.close()
         JOB_SIGNALS.pop(job_id, None)

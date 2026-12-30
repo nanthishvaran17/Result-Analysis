@@ -23,7 +23,6 @@ interface DemoRole {
   label: string;
   roleTitle: string;
   username: string;
-  pass: string;
   clearance: string;
   tier: string;
   icon: 'shield' | 'officer' | 'auditor';
@@ -35,7 +34,6 @@ const DEMO_ROLES: DemoRole[] = [
     label: 'Chief Admin',
     roleTitle: 'COE Controller',
     username: 'admin',
-    pass: 'AdminPassword123!',
     clearance: 'Full Authority',
     tier: 'Tier 1',
     icon: 'shield'
@@ -45,7 +43,6 @@ const DEMO_ROLES: DemoRole[] = [
     label: 'Exam Officer',
     roleTitle: 'Senior Officer',
     username: 'exam_officer',
-    pass: 'OfficerPass123!',
     clearance: 'Ledger Audit',
     tier: 'Tier 2',
     icon: 'officer'
@@ -55,7 +52,6 @@ const DEMO_ROLES: DemoRole[] = [
     label: 'Dean / Auditor',
     roleTitle: 'Inspection Dean',
     username: 'faculty_viewer',
-    pass: 'ViewerPass123!',
     clearance: 'Read-Only',
     tier: 'Tier 3',
     icon: 'auditor'
@@ -65,7 +61,7 @@ const DEMO_ROLES: DemoRole[] = [
 export const Login: React.FC = () => {
   const { login } = useAuth();
   const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('AdminPassword123!');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [selectedRole, setSelectedRole] = useState<string>('admin');
@@ -95,7 +91,7 @@ export const Login: React.FC = () => {
   const selectRole = (role: DemoRole) => {
     setSelectedRole(role.id);
     setUsername(role.username);
-    setPassword(role.pass);
+    setPassword('');
     setError(null);
   };
 
@@ -244,7 +240,7 @@ export const Login: React.FC = () => {
                 Authorized Personnel Clearance
               </span>
               <span className="text-[9.5px] px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-bold uppercase tracking-wider border border-blue-200/60">
-                1-Click Access
+                Choose username
               </span>
             </div>
 
@@ -318,7 +314,7 @@ export const Login: React.FC = () => {
           <div className="flex items-center gap-3 my-3">
             <div className="flex-1 h-px bg-slate-200" />
             <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">
-              or enter credentials
+              Enter credentials
             </span>
             <div className="flex-1 h-px bg-slate-200" />
           </div>
@@ -568,3 +564,4 @@ export const Login: React.FC = () => {
     </div>
   );
 };
+

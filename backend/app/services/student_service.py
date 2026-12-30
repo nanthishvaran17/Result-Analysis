@@ -1,5 +1,5 @@
 import io
-from typing import Optional, List, Tuple
+from typing import Optional, List, Tuple, Dict, Any
 import pandas as pd
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
@@ -343,9 +343,7 @@ def generate_roster_template() -> io.BytesIO:
 
     # Sample Guidance Rows
     samples = [
-        (710022104051, "Aravindhan M", "CSE", "2022-2026", 5, "A", "710022104051@college.edu"),
-        (710022104052, "Bhavani S", "CSE", "2022-2026", 5, "B", "710022104052@college.edu"),
-        (710022106001, "Chandran P", "ECE", "2023-2027", 3, "A", "710022106001@college.edu"),
+        ("DEMO001", "Example Student", "CSE", "2022-2026", 5, "A", "demo@example.invalid")
     ]
 
     for r_idx, row_vals in enumerate(samples, 4):
@@ -459,3 +457,4 @@ def export_students_excel(students: List[Student]) -> io.BytesIO:
     wb.save(output)
     output.seek(0)
     return inject_ignored_errors_to_bytesio(output)
+
