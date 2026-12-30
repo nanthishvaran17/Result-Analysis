@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="292" viewBox="0 0 1200 292" role="img" aria-labelledby="flowTitle">
+<title id="flowTitle">Roster and grade sheet feed into register matching. Matched results generate reports. Missing results remain pending.</title>
+<style>
+text{font-family:Arial,Helvetica,sans-serif;text-anchor:middle;font-size:21px;font-weight:700;fill:#142d5b}
+.small{font-size:16px;font-weight:400;fill:#435c84}
+.pipe{stroke:#3368dc;stroke-dasharray:8 14;animation:move 1.3s linear infinite}
+@keyframes move{to{stroke-dashoffset:-44}}
+@media(prefers-reduced-motion:reduce){.pipe{animation:none}}
+</style>
+<rect width="1200" height="292" rx="24" fill="#f0f5fe"/>
+<g stroke="#aac6f4" fill="none" stroke-width="4">
+<path id="paths" d="M261 81H293Q315 81 315 103V124Q315 146 337 146H379M261 211H293Q315 211 315 189V169Q315 146 337 146M600 146H635Q660 146 660 121V105Q660 81 684 81H736M660 146V187Q660 211 684 211H736M932 81H979M932 211H979"/>
+<path class="pipe" d="M261 81H293Q315 81 315 103V124Q315 146 337 146H379M261 211H293Q315 211 315 189V169Q315 146 337 146M600 146H635Q660 146 660 121V105Q660 81 684 81H736M660 146V187Q660 211 684 211H736M932 81H979M932 211H979"/>
+</g>
+<g fill="#fff" stroke="#ccdcf4" stroke-width="2"><rect x="28" y="33" width="233" height="96" rx="16"/><rect x="28" y="163" width="233" height="96" rx="16"/><rect x="979" y="33" width="193" height="96" rx="16"/><rect x="979" y="163" width="193" height="96" rx="16"/></g>
+<text x="144" y="76">Class roster</text><text x="144" y="101" class="small">128 registers</text>
+<text x="144" y="206">Grade sheet</text><text x="144" y="231" class="small">125 records</text>
+<rect x="379" y="84" width="226" height="124" rx="19" fill="#173975"/>
+<path d="m474 117 9 9 17-19" fill="none" stroke="#ffd273" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="492" y="157" style="fill:white">Match records</text><text x="492" y="182" class="small" style="fill:#d4e5ff">by register number</text>
+<rect x="712" y="33" width="220" height="96" rx="16" fill="#d7f3ea"/>
+<rect x="712" y="163" width="220" height="96" rx="16" fill="#ffebbd"/>
+<text x="822" y="76" style="fill:#10624e">125 matched</text><text x="822" y="101" class="small">Calculate SGPA</text>
+<text x="822" y="206" style="fill:#804708">3 pending</text><text x="822" y="231" class="small">Exclude from rate</text>
+<text x="1075" y="76">Reports</text><text x="1075" y="101" class="small">Excel · PDF · CSV</text>
+<text x="1075" y="206">Review list</text><text x="1075" y="231" class="small">Await grades</text>
+</svg>

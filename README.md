@@ -1,50 +1,99 @@
-# NEC Results 2.0
+<p align="center">
+  <img src="docs/media/cover.svg" width="100%" alt="NEC Results 2.0 — Nandha Engineering College. Android, web and command-line result analysis." />
+</p>
 
-**Nandha Engineering College · Result Analysis**  
-Independent academic project by Nanthish S · Android 8+ · React / FastAPI · Offline Excel and A4 reports
+<p align="center">
+  <a href="#quick-start"><b>Quick start</b></a>　·　
+  <a href="#app-tour"><b>App tour</b></a>　·　
+  <a href="#report-gallery"><b>Reports</b></a>　·　
+  <a href="#batch-automation"><b>Automation</b></a>　·　
+  <a href="#developer-guide"><b>Developer guide</b></a>
+</p>
 
-A faculty member can load a class register, match it to a grade sheet, review missing results and print a report. The same report tools run on Android, in the web dashboard and from the command line. Reports are for internal review. Confirm marks against the examination office record before circulation.
+**NEC Results** turns a class grade sheet into subject summaries, rank lists and printable student cards. Faculty can work offline on Android, use Report Studio in the web dashboard or generate a complete set of class reports from the command line.
 
-[Android source](mobile/) · [Report automation](mobile/automate.cjs) · [Web dashboard](frontend/) · [API](backend/) · [Checks](mobile/test.cjs)
+> **Independent academic project by [Nanthish S](https://github.com/nanthishvaran17)** · Nandha Engineering College, Erode  
+> Use these reports for internal review. Confirm grades with the examination office before circulation.
 
-## First use
+## Quick start
 
-1. Open **Data → Roster XLSX** to save a two-column template. Enter register numbers as text and dates as DD/MM/YYYY. The app validates dates locally and discards them.
-2. Select **Import Excel or CSV**. Give the class a name and choose a previously imported class as the result source, or select **Import grades later**. A register alone produces a pending list.
-3. For a new result source, use **Data → Grades XLSX**. Enter authorized grades or export **Result Analysis → Android CSV** from the web dashboard. Import the file while the roster is active. Review the match count before applying.
-4. Open **Students** to search, filter or correct a record. Tap a subject on the dashboard to view its grade distribution.
-5. Open **Reports → Customize layout**. Change the heading, institution, color scheme, orientation, name visibility, subject columns and signature labels. Use **Save PDF / Print** to choose the Android PDF destination.
+| Download a blank Excel template | What to enter |
+| --- | --- |
+| [**Class roster ↓**](docs/templates/NEC-register.xlsx?raw=true) | Register number and DOB in `DD/MM/YYYY` format. Optional for a complete grade sheet. |
+| [**Grade sheet ↓**](docs/templates/NEC-grades.xlsx?raw=true) | Register number, name and authorized grades. Replace the example subject codes and credits with your own. |
 
-### Input formats
+1. **Import the roster.** Choose **Import Excel or CSV**, name the class and select **Import grades later**. You can also match against a class already on the device.
+2. **Add the results.** With the roster active, import the grade sheet. Check the match count before updating. On the web, **Result Analysis → Android CSV** exports the loaded matrix.
+3. **Review and export.** Open **Pending results** to check missing entries. Under **Reports → Customize layout**, choose the title, signature labels and A4 orientation. Select **Excel · 7 sheets** or **Save PDF / Print**.
 
-Use a standard .xlsx workbook with data on the first sheet or a UTF-8 CSV. Put the headings on row 1. Paste formulas as values and preserve leading zeros. Use one column per subject with its integer credit weight following the colon.
+The Android app validates dates locally and discards them. **A roster alone produces a pending list.** Grades come from a supplied result sheet or an existing class. The offline workflow does not sign in to the college portal.
+
+## App tour
+
+![Five-step demonstration of importing a roster, matching grades, reading the dashboard, reviewing pending records and preparing a report](docs/media/tour.gif)
+
+<details>
+<summary><b>Open the three full-size mobile screens</b></summary>
+
+| Import a class | Review performance | Customize a report |
+| :---: | :---: | :---: |
+| [![Import screen](docs/media/welcome.png)](docs/media/welcome.png) | [![Class dashboard](docs/media/dashboard.png)](docs/media/dashboard.png) | [![Report designer](docs/media/designer.png)](docs/media/designer.png) |
+
+Tap a subject to inspect its grade distribution. Open **Students** to search by name or register number, correct a grade or prepare an individual card.
+
+</details>
+
+## How matching works
+
+![A roster of 128 and a sheet of 125 results are matched by register number. The 125 matches produce reports and three unmatched registers go to review.](docs/media/flow.svg)
+
+In this synthetic example, **108 of 125 students with results passed**, giving a pass rate of **86.4%**. The three pending records stay out of the denominator. Importing a corrected sheet updates matching records and keeps previous grades for students omitted from that import.
+
+<details>
+<summary><b>Input examples, validation and grading rules</b></summary>
+
+Use UTF-8 CSV or a standard XLSX file. Put headers in row 1 of the first worksheet. Format register numbers as text to preserve leading zeros. Paste formulas as values.
+
+**Roster**
 
 | Register | DOB |
 | --- | --- |
 | DEMO001 | 01/01/2005 |
 
+**Grades** · Each subject header follows `CODE:credits`.
+
 | Register | Name | CS101:4 | MA101:3 |
 | --- | --- | --- | --- |
 | DEMO001 | Example Student | A+ | O |
 
-The roster is optional. A grade sheet can start a class on its own. Matching uses the register number. A new import into a roster updates matching grades and retains existing grades for unmatched students. The student count on the dashboard covers results received. Pending registers are excluded from the pass-rate denominator. The app never submits dates of birth to a portal.
+The example SGPA is **9.43** from (4 × 9 + 3 × 10) ÷ 7. SGPA uses all registered credits. O, A+, A, B+, B and C score 10 through 5. RA, SA, W and AB score zero. A single W with otherwise passing grades is withheld. Other zero-point outcomes fail. Passing students rank by descending SGPA, with register number as the tie-breaker. Verify local regulations before use.
 
-Files can contain up to 3,000 students and 20 subjects with 1–30 credits each. Imports are capped at 3 MB. Saved classes together must fit within 2.9 MB. Use an updated Android System WebView for compressed Excel files. CSV also works without Excel decompression.
+- Each class supports 3,000 students and 20 subjects with 1–30 whole credits each.
+- The input limit is 3 MB per file. Saved classes together must fit within 2.9 MB.
+- Correct duplicate registers, invalid dates and missing grades before importing. Use an updated Android System WebView for compressed Excel workbooks.
 
-## Reports
+</details>
 
-| Output | Contents |
+## Report gallery
+
+Select either preview to inspect the first printed page. Both use the same synthetic class as the demo.
+
+| Excel workbook · Class results | A4 PDF · Subject grades |
+| :---: | :---: |
+| [![Excel print preview with subject grades and color-coded status](docs/media/excel.png)](docs/media/excel.png) | [![Landscape PDF preview with register numbers, names and grades](docs/media/class.png)](docs/media/class.png) |
+
+| Faculty task | Where to look |
 | --- | --- |
-| Full Excel workbook | Class results, Summary, Rank list, Follow up, Subjects, Grade distribution and Pending |
-| Individual exports | Selected report as Excel, CSV or print-ready PDF, including individual student cards |
-| Print layout | A4 portrait or landscape, repeating table headings and split column groups for wide results |
-| Reusable data | Class CSV for editing and JSON backup for restoring all classes |
+| Review the class | **Class results** and **Summary** show grades, SGPA and outcome counts. |
+| Plan follow-up | **Rank list**, **Follow up** and **Pending** separate passing, unsuccessful and missing results. |
+| Compare courses | **Subjects** and **Grade distribution** show pass percentages and grade counts. |
+| Meet a student | **Student card** shows one student's subjects, credits, grades and points. |
 
-SGPA equals the sum of credits multiplied by grade points divided by total registered credits. O, A+, A, B+, B and C score 10, 9, 8, 7, 6 and 5. RA, SA, W and AB score zero. A single W with otherwise passing grades is withheld. Other zero-point outcomes fail. Ranks include passing students, sorted by SGPA and then register number within the class. Verify the applicable regulations before using these rules.
+Wide PDF tables split into column groups with repeated student identifiers. Use the layout controls to hide names, adjust the color scheme or change signature labels.
 
-## Generate reports from the command line
+## Batch automation
 
-Use Node.js with Playwright and Chromium. Run from the repository root. The output directory must be new. Omit the last argument to process the entire result sheet.
+Run the [local report script](mobile/automate.cjs) from the repository root with Node.js, Playwright and Chromium. Choose a **new output folder**. Omit the last argument when processing a grade sheet without a roster.
 
 ```bash
 npm install --no-save playwright
@@ -52,22 +101,38 @@ npx playwright install chromium
 node mobile/automate.cjs grades.xlsx reports "CSE Cyber Security · Semester V" roster.xlsx
 ```
 
-This writes the seven-sheet workbook and six class-level PDFs. Use the app for individual grade cards. The script reads local files and blocks HTTP requests. Set CHROMIUM to an installed Chromium executable when needed.
+| Generated in `reports/` | Contents |
+| --- | --- |
+| `NEC-results.xlsx` | Seven worksheets with frozen headings and A4 print settings |
+| `class.pdf` · `rank.pdf` · `follow-up.pdf` | Class grades, ranks and subjects needing attention |
+| `subjects.pdf` · `grades.pdf` · `pending.pdf` | Course performance, grade distribution and missing results |
 
-## Build Android
+The script reads local files and blocks HTTP requests. Set `CHROMIUM` to the path of an installed Chromium executable if needed. Individual grade cards are available in the app.
 
-Use Bash, a JDK, Android SDK platform 35 and Build Tools 35.0.0. Set ANDROID_HOME and KEYSTORE to absolute paths. Provide KS_PASS through the environment for a private single-key keystore with matching store and key passwords. Preserve the key for future updates.
+## Developer guide
+
+[Android app](mobile/) · [React dashboard](frontend/) · [FastAPI backend](backend/) · [Mobile checks](mobile/test.cjs) · [Demo generator](docs/demo.cjs)
+
+<details>
+<summary><b>Build and sign the Android app</b></summary>
+
+Use Bash, a JDK, Android SDK platform 35 and Build Tools 35.0.0. Set `ANDROID_HOME` and `KEYSTORE` to absolute paths. Supply `KS_PASS` through the environment for a private single-key keystore with matching store and key passwords. Keep the signing key private and preserve it for upgrades.
 
 ```bash
 bash mobile/build.sh
 CHROMIUM=/usr/bin/chromium node mobile/test.cjs
 ```
 
-The build script compiles the Java activity, packages local assets, aligns the APK and verifies its signature. Package ID is in.nanthish.results, version code 200. The Android app uses local WebView storage, Android document pickers and the system print service. It requests no network permission. Before uninstalling or changing keys, save a JSON backup. Restoring appends classes. Exports contain unencrypted records. Keep them in a private location.
+The build script compiles the Java activity, packages the local WebView assets, aligns the APK and verifies its signature. Android 8+ · Package `in.nanthish.results` · Version code `200`.
 
-## Run the web dashboard locally
+**Data handling** · The Android app requests no Internet permission. Save a JSON backup before uninstalling or changing keys. Restoring appends copies of classes. Keep unencrypted exports private.
 
-Use Python 3.12 and a recent Node.js version. Create a virtual environment inside backend and install requirements. On a fresh database set NEC_ADMIN_PASSWORD in the environment before first startup. The optional NEC_EXAM_OFFICER_PASSWORD and NEC_FACULTY_VIEWER_PASSWORD provision additional users on that first run. Use distinct passwords of 12–72 bytes. Existing database accounts are unchanged. Rotate any old demo credentials before use. Configure a private, persistent SECRET_KEY for deployment.
+</details>
+
+<details>
+<summary><b>Run the web dashboard and API</b></summary>
+
+Use Python 3.12 and a recent Node.js version. Set `NEC_ADMIN_PASSWORD` before the first startup on a fresh database. The optional `NEC_EXAM_OFFICER_PASSWORD` and `NEC_FACULTY_VIEWER_PASSWORD` provision two additional users. Use distinct passwords of 12–72 bytes. Existing accounts remain unchanged. Rotate old demo credentials and configure a private, persistent `SECRET_KEY` before deployment.
 
 ```bash
 cd backend
@@ -77,13 +142,16 @@ python -m pip install -r requirements.txt
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-In a second terminal run `cd frontend`, `npm ci` and `npm run dev`. Run `npm run build` for static output. Restart the backend after building to serve the distribution. The development dashboard proxies API requests to port 8000.
+In a second terminal run `cd frontend`, `npm ci` and `npm run dev`. Run `npm run build` for static output. Restart the backend to serve the built dashboard. The development dashboard proxies API requests to port 8000.
 
-The Automation Center loads Report Studio for staff. Its imports stay in the browser tab, separate from the server database. Export before closing the tab. Server batch printing uses stored subject records. A missing record produces a failed job entry with no generated marks. Review any records created by older demo builds before relying on them. Legacy server routes are outside the offline workflow. Restrict network access and review account roles before deploying.
+**Automation Center** loads Report Studio for staff. Imports stay in the browser tab, separate from the server database. Export before closing the tab. Server batch printing uses stored subject records. Missing grades produce failed job entries. Review older demo records, account permissions and legacy routes before any deployment.
 
-### Isolated backend tests
+</details>
 
-Use a disposable empty database and private working directory. Fixtures must remain disabled for real records. With NEC_ADMIN_PASSWORD set, run these commands from backend.
+<details>
+<summary><b>Run isolated backend tests</b></summary>
+
+From `backend`, use a disposable database and private working directory. Set `NEC_ADMIN_PASSWORD` first. Keep fixtures disabled when working with real records.
 
 ```bash
 export DATABASE_URL="sqlite:///$(mktemp -d)/test.db"
@@ -93,6 +161,29 @@ python -m pytest -q
 unset NEC_DEMO_FIXTURES DATABASE_URL
 ```
 
-## Verification scope
+</details>
 
-The 128-register test cohort matched 125 results and left 3 pending. The full workbook reopened with seven sheets. The 12-subject landscape report retained all 125 registers in each of its two column groups across ten pages. Browser checks cover editing, validation, backup, reports and 320, 360, 412 and 768 px widths. APK signature checks and browser tests do not cover physical-device installation, system printing or Android file-provider behavior.
+<details>
+<summary><b>Regenerate the animated tour and mobile screenshots</b></summary>
+
+Install Playwright and Chromium as shown above, plus ImageMagick with the `convert` command. Run from the repository root.
+
+```bash
+node docs/demo.cjs
+```
+
+The script opens a fresh browser profile, generates synthetic rows, runs the import and matching screens, then rebuilds the GIF and three screenshots in `docs/media/`. It does not need student files or a running API.
+
+</details>
+
+## Verification
+
+| Check | V2.0 result |
+| --- | --- |
+| Backend | 27 tests passed in isolated SQLite testing |
+| Dashboard | Production build passed and 12 sample records transferred through CSV |
+| Mobile interface | Browser checks at 320, 360, 412 and 768 px widths |
+| Report output | Seven worksheets reopened. All 125 matching registers appeared in both column groups across ten A4 pages. |
+| Android package | APK signatures verified. Physical installation, print service and file providers still need device testing. |
+
+<p align="center"><a href="#quick-start">Back to quick start ↑</a></p>

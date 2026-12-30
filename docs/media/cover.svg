@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="416" viewBox="0 0 1200 416" role="img" aria-labelledby="title desc">
+<title id="title">NEC Results 2.0 • Nandha Engineering College</title>
+<desc id="desc">An animated grade report. In a sample class, 108 of 125 results passed and three further results are pending.</desc>
+<defs>
+<linearGradient id="bg" x2="1" y2="0.55"><stop stop-color="#091b3e"/><stop offset=".63" stop-color="#122f6a"/><stop offset="1" stop-color="#214db1"/></linearGradient>
+<pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#95bbff" opacity=".25"/></pattern>
+<linearGradient id="line"><stop stop-color="#72a4ff" stop-opacity="0"/><stop offset="1" stop-color="#72a4ff" stop-opacity=".6"/></linearGradient>
+<style>
+text{font-family:Arial,Helvetica,sans-serif}
+.eyebrow{font-size:16px;font-weight:700;letter-spacing:2.4px}
+.bar{transform-box:fill-box;transform-origin:0 50%;animation:fill 7s ease-in-out infinite}
+.ring{animation:progress 7s ease-in-out infinite}
+@keyframes fill{0%,70%,100%{transform:scaleX(1)}80%{transform:scaleX(.05)}}
+@keyframes progress{0%,70%,100%{stroke-dashoffset:0}80%{stroke-dashoffset:389}}
+@media(prefers-reduced-motion:reduce){.bar,.ring{animation:none}}
+</style>
+</defs>
+<rect width="1200" height="416" rx="26" fill="url(#bg)"/>
+<path d="M508 0h654q38 0 38 38v340q0 38-38 38H508Z" fill="url(#grid)"/>
+<g fill="none" stroke="url(#line)" stroke-width="1.6"><path d="M365 416 875 0M475 416 985 0M585 416 1095 0M695 416 1200 4M805 416 1200 94M915 416 1200 184M1025 416 1200 274"/></g>
+<g transform="translate(60 56)">
+<rect width="58" height="58" rx="17" fill="#ffce69"/>
+<path d="M9 23 29 13l20 10-20 10zM16 28v11l13 6 13-6V28M48 24v13" fill="none" stroke="#10285a" stroke-width="3.2" stroke-linejoin="round"/>
+<text x="78" y="36" fill="#d5e4ff" class="eyebrow">NANDHA ENGINEERING COLLEGE</text>
+<text y="164" font-size="88" font-weight="700" letter-spacing="-4" fill="#fff">NEC Results</text>
+<rect x="516" y="112" width="81" height="46" rx="13" fill="#ffd174"/>
+<text x="556" y="144" text-anchor="middle" fill="#12295b" font-size="27" font-weight="700">2.0</text>
+<text y="217" font-size="26" fill="#dbe8ff">Class analytics and examination reports</text>
+<path d="M0 252H584" stroke="#749ce0" opacity=".55"/>
+<text y="294" fill="#ffda8e" class="eyebrow">ANDROID   ·   WEB   ·   COMMAND LINE</text>
+</g>
+<g transform="translate(730 46)">
+<rect x="8" y="12" width="412" height="324" rx="24" fill="#081837" opacity=".32"/>
+<rect width="412" height="324" rx="24" fill="#f9fbff"/>
+<text x="30" y="44" class="eyebrow" fill="#425980">SAMPLE CLASS</text>
+<g transform="translate(330 38)"><circle cx="0" r="5" fill="#bfd2f6"/><circle cx="18" r="5" fill="#81a8f2"/><circle cx="36" r="5" fill="#255dd8"/></g>
+<circle cx="103" cy="146" r="66" stroke="#dfebfe" stroke-width="14" fill="none"/>
+<circle class="ring" cx="103" cy="146" r="66" transform="rotate(-90 103 146)" stroke="#285ed2" stroke-width="14" stroke-linecap="round" stroke-dasharray="358.3 415" fill="none"/>
+<text x="103" y="150" text-anchor="middle" font-size="30" font-weight="bold" fill="#142d5b">86.4%</text>
+<text x="103" y="172" text-anchor="middle" font-size="15" fill="#506b96">Pass rate</text>
+<g fill="#173461" font-size="18"><text x="208" y="106">Passed</text><text x="378" y="106" text-anchor="end" font-weight="bold">108</text>
+<text x="208" y="156">Failed</text><text x="378" y="156" text-anchor="end" font-weight="bold">17</text>
+<text x="208" y="206">Pending</text><text x="378" y="206" text-anchor="end" font-weight="bold">3</text></g>
+<g fill="#e5edfa"><rect x="208" y="116" width="170" height="7" rx="3.5"/><rect x="208" y="166" width="170" height="7" rx="3.5"/><rect x="208" y="216" width="170" height="7" rx="3.5"/></g>
+<rect x="208" y="116" width="143.44" height="7" rx="3.5" class="bar" fill="#138673"/>
+<rect x="208" y="166" width="22.58" height="7" rx="3.5" class="bar" fill="#df626a"/>
+<rect x="208" y="216" width="4" height="7" rx="2" class="bar" fill="#e99b25"/>
+<path d="M30 251H382" stroke="#d4e1f5"/>
+<text x="30" y="292" fill="#1e427c" font-size="19" font-weight="700">125 results</text>
+<text x="382" y="292" fill="#506b96" font-size="18" text-anchor="end">128 registered</text>
+</g></svg>
